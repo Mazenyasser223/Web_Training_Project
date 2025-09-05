@@ -1,0 +1,10 @@
+node_modules
+.env
+.env.*
+dist
+client/.vite
+client/dist
+server/node_modules
+client/node_modules
+.DS_Store
+Thumbs.db
