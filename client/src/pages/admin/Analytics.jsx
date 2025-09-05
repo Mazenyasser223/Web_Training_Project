@@ -1,81 +1,72 @@
-import { useEffect, useState } from 'react';
-import { useAuth } from '../../state/AuthContext.jsx';
+import { useEffect, useState } from 'react'
+import { useAuth } from '../../state/AuthContext.jsx'
 import {
-  PieChart, Pie, Cell, Tooltip, ResponsiveContainer,
+  PieChart, Pie, Tooltip, ResponsiveContainer,
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend
-} from 'recharts';
+} from 'recharts'
 
 export default function Analytics() {
-  const { api } = useAuth();
+  const { api } = useAuth()
+  const [demo, setDemo] = useState(null)
+  const [downloading, setDownloading] = useState(false)
+  const [dlError, setDlError] = useState(null)
 
-  const [demo, setDemo] = useState(null);
-  const [downloading, setDownloading] = useState(false);
-  const [dlError, setDlError] = useState(null);
-
+  // Load demographics data
   useEffect(() => {
     (async () => {
       try {
-        const { data } = await api.get('/api/analytics/demographics');
-        setDemo(data);
+        const { data } = await api.get('/api/analytics/demographics')
+        setDemo(data)
       } catch (e) {
-        setDlError('Failed to load analytics');
+        console.error('Analytics load error:', e)
+        setDlError('Failed to load analytics')
       }
-    })();
-  }, []);
+    })()
+  }, [api])
 
-  const toData = (obj) => Object.entries(obj || {}).map(([name, value]) => ({ name, value }));
+  const toData = (obj) =>
+    Object.entries(obj || {}).map(([name, value]) => ({ name, value }))
 
-  const downloadXlsx = async (kind) => {
+  const handleDownload = async (kind, type) => {
     try {
-      setDownloading(true);
-      setDlError(null);
-      const res = await api.get(`/api/analytics/export/${kind}.xlsx`, { responseType: 'blob' });
-      const blob = new Blob([res.data], {
-        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-      });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `${kind}.xlsx`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(a.href);
-    } catch (e) {
-      setDlError(e?.response?.data?.message || 'Download failed');
-    } finally {
-      setDownloading(false);
-    }
-  };
+      setDownloading(true)
+      setDlError(null)
 
-  const downloadCsv = async (kind) => {
-    try {
-      setDownloading(true);
-      setDlError(null);
-      const res = await api.get(`/api/analytics/export/${kind}.csv`, { responseType: 'blob' });
-      const blob = new Blob([res.data], { type: 'text/csv;charset=utf-8;' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `${kind}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(a.href);
+      const res = await api.get(`/api/analytics/export/${kind}.${type}`, {
+        responseType: 'blob',
+      })
+
+      const mime =
+        type === 'csv'
+          ? 'text/csv;charset=utf-8;'
+          : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+
+      const blob = new Blob([res.data], { type: mime })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `${kind}.${type}`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      URL.revokeObjectURL(url)
     } catch (e) {
-      setDlError(e?.response?.data?.message || 'Download failed');
+      console.error('Export failed:', e)
+      setDlError(e?.response?.data?.message || 'Download failed')
     } finally {
-      setDownloading(false);
+      setDownloading(false)
     }
-  };
+  }
 
   if (!demo) {
     return (
       <div className="space-y-4">
         <div className="card">
-          <div>Loading…</div>
+          <div>Loading analytics…</div>
           {dlError && <div className="text-red-400 mt-2">{dlError}</div>}
         </div>
       </div>
-    );
+    )
   }
 
   return (
@@ -85,28 +76,28 @@ export default function Analytics() {
         <div className="flex flex-wrap gap-2 items-center">
           <button
             className="btn-secondary"
-            onClick={() => downloadXlsx('users')}
+            onClick={() => handleDownload('users', 'xlsx')}
             disabled={downloading}
           >
             {downloading ? 'Exporting…' : 'Export Users (.xlsx)'}
           </button>
           <button
             className="btn-secondary"
-            onClick={() => downloadXlsx('tickets')}
+            onClick={() => handleDownload('tickets', 'xlsx')}
             disabled={downloading}
           >
             {downloading ? 'Exporting…' : 'Export Tickets (.xlsx)'}
           </button>
           <button
             className="btn-secondary"
-            onClick={() => downloadCsv('users')}
+            onClick={() => handleDownload('users', 'csv')}
             disabled={downloading}
           >
             {downloading ? 'Exporting…' : 'Export Users (.csv)'}
           </button>
           <button
             className="btn-secondary"
-            onClick={() => downloadCsv('tickets')}
+            onClick={() => handleDownload('tickets', 'csv')}
             disabled={downloading}
           >
             {downloading ? 'Exporting…' : 'Export Tickets (.csv)'}
@@ -115,7 +106,7 @@ export default function Analytics() {
         </div>
       </div>
 
-      {/* Your charts (unchanged) */}
+      {/* Charts */}
       <div className="grid2">
         <div className="card">
           <h2 className="font-bold mb-2">Age Groups</h2>
@@ -135,7 +126,12 @@ export default function Analytics() {
           <h2 className="font-bold mb-2">Gender</h2>
           <ResponsiveContainer width="100%" height={280}>
             <PieChart>
-              <Pie data={toData(demo.gender)} dataKey="value" nameKey="name" label />
+              <Pie
+                data={toData(demo.gender)}
+                dataKey="value"
+                nameKey="name"
+                label
+              />
               <Tooltip />
             </PieChart>
           </ResponsiveContainer>
@@ -144,7 +140,11 @@ export default function Analytics() {
         <div className="card">
           <h2 className="font-bold mb-2">Interests (Top)</h2>
           <ResponsiveContainer width="100%" height={280}>
-            <BarChart data={toData(demo.interests).sort((a,b)=>b.value-a.value).slice(0,8)}>
+            <BarChart
+              data={toData(demo.interests)
+                .sort((a, b) => b.value - a.value)
+                .slice(0, 8)}
+            >
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="name" />
               <YAxis allowDecimals={false} />
@@ -170,5 +170,5 @@ export default function Analytics() {
         </div>
       </div>
     </div>
-  );
+  )
 }

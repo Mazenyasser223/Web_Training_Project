@@ -7,6 +7,8 @@ export default function Register() {
   const nav = useNavigate()
   const [form, setForm] = useState({ name: '', email: '', password: '', age: 25, gender: 'other', interests: '', location: '' })
   const [error, setError] = useState('')
+  const API_URL = import.meta.env.VITE_API_URL;
+
 
   const onSubmit = async (e) => {
     e.preventDefault()

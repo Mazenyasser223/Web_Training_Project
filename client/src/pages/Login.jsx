@@ -8,6 +8,8 @@ export default function Login() {
   const [email, setEmail] = useState('admin@eventx.com')
   const [password, setPassword] = useState('Admin123!')
   const [error, setError] = useState('')
+  const API_URL = import.meta.env.VITE_API_URL;
+
 
   const onSubmit = async (e) => {
     e.preventDefault()
