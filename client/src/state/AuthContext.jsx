@@ -1,11 +1,19 @@
 import { createContext, useContext, useState, useEffect } from 'react'
 import axios from 'axios'
 
-const API_URL = import.meta.env.VITE_API_URL;
 const AuthContext = createContext(null)
 
+// Read, trim and normalize your API URL from Vite env
+const RAW_VITE_URL = import.meta.env.VITE_API_URL ?? ''
+const BASE_URL = RAW_VITE_URL.trim().replace(/\/+$/, '')
+
+// Log what the bundle actually sees at runtime (open DevTools → Console)
+console.log('[EventX] VITE_API_URL =', RAW_VITE_URL)
+console.log('[EventX] axios baseURL =', BASE_URL || 'http://localhost:5000')
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000',
+  baseURL: BASE_URL || 'http://localhost:5000',
+  withCredentials: true,
 })
 
 export const AuthProvider = ({ children }) => {
@@ -19,6 +27,7 @@ export const AuthProvider = ({ children }) => {
     if (user) localStorage.setItem('eventx_auth', JSON.stringify(user))
     else localStorage.removeItem('eventx_auth')
   }, [user])
+
   useEffect(() => {
     if (token) localStorage.setItem('eventx_token', token)
     else localStorage.removeItem('eventx_token')
